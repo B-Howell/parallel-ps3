@@ -2868,7 +2868,11 @@ void thread_base::start()
 	}
 
 #ifdef _WIN32
-	retro_atomic_store_release_64(&m_thread, static_cast<s64>(::_beginthreadex(nullptr, 0, entry_point, this, CREATE_SUSPENDED, nullptr)));
+	// The stack the other systems give a thread here (8 MiB). Size 0 takes
+	// the executable's own reserve, which is RPCS3's large one in RPCS3 but
+	// Windows' 1 MiB in most frontends, where rsx::shaders_cache::load ran
+	// the RSX thread out of stack as the Vulkan renderer started
+	retro_atomic_store_release_64(&m_thread, static_cast<s64>(::_beginthreadex(nullptr, 0x800000, entry_point, this, CREATE_SUSPENDED | STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr)));
 	ensure(thread_handle());
 	ensure(::ResumeThread(reinterpret_cast<HANDLE>(thread_handle())) != static_cast<DWORD>(-1));
 #elif defined(__APPLE__)
