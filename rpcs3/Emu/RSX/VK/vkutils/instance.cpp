@@ -120,6 +120,14 @@ namespace vk
 			return false;
 		}
 
+#ifdef __APPLE__
+		// The Vulkan loader offers portability enumeration and hides MoltenVK
+		// without it; MoltenVK opened on its own, as the core does when it
+		// makes its own device, offers no such extension and refuses an
+		// instance that asks for it
+		const bool portability = supported_extensions(supported_extensions::instance).is_supported(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+#endif
+
 		// Initialize a vulkan instance
 		VkApplicationInfo app = {};
 
@@ -154,7 +162,8 @@ namespace vk
 				extensions.push_back(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
 
 #ifdef __APPLE__
-			extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+			if (portability)
+				extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
 			extensions.push_back(VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME);
 			if (support.is_supported(VK_EXT_LAYER_SETTINGS_EXTENSION_NAME))
 			{
@@ -186,7 +195,8 @@ namespace vk
 		else
 		{
 			extensions_loaded = true;
-			extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+			if (portability)
+				extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
 			extensions.push_back(VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME);
 		}
 #endif
@@ -205,7 +215,8 @@ namespace vk
 #endif
 		instance_info.pNext = next_info;
 #ifdef __APPLE__
-		instance_info.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+		if (portability)
+			instance_info.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
 #endif
 
 		if (m_wrapper)
